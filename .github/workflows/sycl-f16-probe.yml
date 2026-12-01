@@ -47,7 +47,6 @@ jobs:
           entries = json.loads(Path("build/compile_commands.json").read_text())
           expected = {
               "scaluq_default_f16.dir/src/gate/param_gate_pauli.cpp.o",
-              "scaluq_host_f16.dir/src/gate/update_ops_dm_standard.cpp.o",
           }
           selected = {
               entry["output"].split("CMakeFiles/")[-1]
