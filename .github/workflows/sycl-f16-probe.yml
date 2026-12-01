@@ -1,0 +1,49 @@
+name: SYCL F16 build diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostic/441-sycl-f16
+
+jobs:
+  sycl-f16:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CMAKE_C_COMPILER: icx
+      CMAKE_CXX_COMPILER: icpx
+      CMAKE_BUILD_TYPE: Release
+      CMAKE_EXPORT_COMPILE_COMMANDS: "ON"
+      SCALUQ_USE_TEST: "ON"
+      SCALUQ_USE_SYCL: "ON"
+      SCALUQ_SYCL_ARCH: INTEL_GEN
+      SCALUQ_CPU_NATIVE: "OFF"
+      SCALUQ_CPU_ARCH: HSW
+      SCALUQ_FLOAT16: "ON"
+      SCALUQ_FLOAT32: "OFF"
+      SCALUQ_FLOAT64: "OFF"
+      SCALUQ_BFLOAT16: "OFF"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ninja
+        run: command -v ninja || (sudo apt-get update && sudo apt-get install -y ninja-build)
+      - name: Install SYCL toolkit
+        uses: rscohn2/setup-oneapi@v0.2.0
+        with:
+          components: |
+            icx
+            dpl
+      - name: Configure F16 only
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          icpx --version
+          free -h
+          ./script/configure
+      - name: Compile libraries
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          time cmake --build build --parallel 2 --target scaluq_default_f16 scaluq_host_f16 scaluq_host_serial_f16
+      - name: Compile and link C++ tests
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          time cmake --build build --parallel 2 --target scaluq_test --verbose
