@@ -1,14 +1,18 @@
-name: SYCL F16 build diagnostic
+name: SYCL F16 compiler optimization diagnostic
 
 on:
   push:
     branches:
-      - diagnostic/441-sycl-f16
+      - diagnostic/441-sycl-f16-opt
 
 jobs:
   sycl-f16:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        optimization: [3, 1]
     env:
       CMAKE_C_COMPILER: icx
       CMAKE_CXX_COMPILER: icpx
@@ -39,11 +43,45 @@ jobs:
           icpx --version
           free -h
           ./script/configure
-      - name: Compile libraries
+      - name: Compile the two historical library bottlenecks
+        timeout-minutes: 17
+        env:
+          PROBE_OPTIMIZATION: ${{ matrix.optimization }}
         run: |
           source /opt/intel/oneapi/setvars.sh --force
-          time cmake --build build --parallel 2 --target scaluq_default_f16 scaluq_host_f16 scaluq_host_serial_f16
-      - name: Compile and link C++ tests
-        run: |
-          source /opt/intel/oneapi/setvars.sh --force
-          time cmake --build build --parallel 2 --target scaluq_test --verbose
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import shlex
+          import subprocess
+          import time
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+
+          suffixes = (
+              "scaluq_default_f16.dir/src/gate/param_gate_pauli.cpp.o",
+              "scaluq_host_f16.dir/src/gate/update_ops_dm_standard.cpp.o",
+          )
+          commands = json.loads(Path("build/compile_commands.json").read_text())
+          selected = [
+              entry for entry in commands if entry.get("output", "").endswith(suffixes)
+          ]
+          assert len(selected) == len(suffixes), selected
+
+          def compile_object(entry):
+              args = shlex.split(entry["command"])
+              assert "-O3" in args
+              args = [
+                  "-O" + os.environ["PROBE_OPTIMIZATION"] if arg == "-O3" else arg
+                  for arg in args
+              ]
+              started = time.monotonic()
+              print(f"Starting {entry['output']}", flush=True)
+              try:
+                  subprocess.run(args, cwd=entry["directory"], check=True, timeout=900)
+              finally:
+                  print(f"{entry['output']}: {time.monotonic() - started:.1f} seconds", flush=True)
+
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(compile_object, selected))
+          PYTHON
