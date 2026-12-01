@@ -1,0 +1,70 @@
+name: SYCL F16 build diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostic/441-sycl-f16-fix
+
+jobs:
+  sycl-f16:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CMAKE_C_COMPILER: icx
+      CMAKE_CXX_COMPILER: icpx
+      CMAKE_BUILD_TYPE: Release
+      CMAKE_EXPORT_COMPILE_COMMANDS: "ON"
+      SCALUQ_USE_TEST: "ON"
+      SCALUQ_USE_SYCL: "ON"
+      SCALUQ_SYCL_ARCH: INTEL_GEN
+      SCALUQ_CPU_NATIVE: "OFF"
+      SCALUQ_CPU_ARCH: HSW
+      SCALUQ_FLOAT16: "ON"
+      SCALUQ_FLOAT32: "OFF"
+      SCALUQ_FLOAT64: "OFF"
+      SCALUQ_BFLOAT16: "OFF"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ninja
+        run: command -v ninja || (sudo apt-get update && sudo apt-get install -y ninja-build)
+      - name: Install SYCL toolkit
+        uses: rscohn2/setup-oneapi@v0.2.0
+        with:
+          components: |
+            icx
+            dpl
+      - name: Configure F16 only
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          icpx --version
+          free -h
+          ./script/configure
+          python3 - <<'PYTHON'
+          import json
+          import shlex
+          from pathlib import Path
+
+          entries = json.loads(Path("build/compile_commands.json").read_text())
+          expected = {
+              "scaluq_default_f16.dir/src/gate/param_gate_pauli.cpp.o",
+              "scaluq_host_f16.dir/src/gate/update_ops_dm_standard.cpp.o",
+          }
+          selected = {
+              entry["output"].split("CMakeFiles/")[-1]
+              for entry in entries
+              if "-O1" in shlex.split(entry["command"])
+          }
+          assert selected == expected, selected
+          for entry in entries:
+              if entry["output"].split("CMakeFiles/")[-1] in expected:
+                  flags = [flag for flag in shlex.split(entry["command"]) if flag.startswith("-O")]
+                  assert flags[-1] == "-O1", flags
+          PYTHON
+      - name: Compile libraries
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          time cmake --build build --parallel 2 --target scaluq_default_f16 scaluq_host_f16 scaluq_host_serial_f16
+      - name: Compile and link C++ tests
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          time cmake --build build --parallel 2 --target scaluq_test --verbose
