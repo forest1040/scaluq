@@ -8,6 +8,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(ScaluqUtility)
 
 ### Define variables ###
+option(SCALUQ_USE_ANE "Build experimental Apple Neural Engine support" OFF)
 if(NOT DEFINED SCALUQ_USE_OMP)
     set(SCALUQ_USE_OMP ON)
 endif(NOT DEFINED SCALUQ_USE_OMP)
@@ -64,6 +65,7 @@ message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
 message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
 message(STATUS "CMAKE_EXPORT_COMPILE_COMMANDS = ${CMAKE_EXPORT_COMPILE_COMMANDS}")
 message(STATUS "SCALUQ_USE_OMP = ${SCALUQ_USE_OMP}")
+message(STATUS "SCALUQ_USE_ANE = ${SCALUQ_USE_ANE}")
 message(STATUS "SCALUQ_USE_CUDA = ${SCALUQ_USE_CUDA}")
 message(STATUS "SCALUQ_USE_HIP = ${SCALUQ_USE_HIP}")
 message(STATUS "SCALUQ_USE_SYCL = ${SCALUQ_USE_SYCL}")
@@ -127,6 +129,16 @@ if(SCALUQ_USE_SYCL)
 endif(SCALUQ_USE_SYCL)
 
 ### Fetch dependencies ###
+if(SCALUQ_USE_ANE)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR
+       NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" OR
+       (CMAKE_OSX_ARCHITECTURES AND NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64") OR
+       NOT SCALUQ_FLOAT32 OR SCALUQ_STATIC_ANALYSIS)
+        message(FATAL_ERROR "SCALUQ_USE_ANE requires a native Apple Silicon macOS build with SCALUQ_FLOAT32=ON")
+    endif()
+    find_package(ane-native 0.2 CONFIG REQUIRED)
+endif()
+
 # Kokkos
 FetchContent_Declare(
     kokkos
@@ -344,6 +356,14 @@ if (SCALUQ_USE_MOLD AND UNIX AND NOT APPLE)
 endif()
 
 ### Add subdirectories ###
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" AND
+   (NOT CMAKE_OSX_ARCHITECTURES OR CMAKE_OSX_ARCHITECTURES STREQUAL "arm64") AND
+   SCALUQ_FLOAT32 AND NOT SCALUQ_STATIC_ANALYSIS)
+    set(SCALUQ_HAS_ACCELERATE ON)
+else()
+    set(SCALUQ_HAS_ACCELERATE OFF)
+endif()
+
 add_subdirectory(src)
 if(SKBUILD)
     add_subdirectory(python)

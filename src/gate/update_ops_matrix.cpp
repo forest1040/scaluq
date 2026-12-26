@@ -4,6 +4,9 @@
 #include <utility>
 
 #include "update_ops.hpp"
+#ifdef SCALUQ_HAS_ACCELERATE
+#include "accelerate_dense.hpp"
+#endif
 
 namespace scaluq::internal {
 
@@ -252,6 +255,11 @@ void multi_dense_matrix_gate(std::uint64_t target_mask,
                              std::uint64_t control_value_mask,
                              const Matrix<State::prec, State::space>& matrix,
                              State& state) {
+#ifdef SCALUQ_HAS_ACCELERATE
+    if constexpr (std::is_same_v<State, StateVectorBatched<Precision::F32, ExecutionSpace::Host>>) {
+        if (control_mask == 0 && try_apply_accelerate_dense(target_mask, matrix, state)) return;
+    }
+#endif
     if constexpr (supports_gate_simd<State>) {
         if (can_use_gate_simd(control_mask, state)) {
             dispatch_dense_matrix_simd(

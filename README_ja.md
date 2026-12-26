@@ -85,6 +85,8 @@ CUDA を利用する場合は、使用する CUDA がサポートするホスト
 
 ビルド時のオプションを`script/configure`や`pip install .`実行時の環境変数で指定できます。
 
+Apple Silicon のネイティブビルドでは、対象となる Host F32 のバッチ密行列に Accelerate を使用します。実行時に `SCALUQ_ACCELERATE=0` を指定すると既存 CPU カーネルと比較できます。[適用条件と測定結果](doc/accelerate-dense-results.md)
+
 |変数名|デフォルト値|意味|
 |-|-|-|
 |`CMAKE_C_COMPILER`|-|See [CMake Document](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html)|
@@ -92,6 +94,7 @@ CUDA を利用する場合は、使用する CUDA がサポートするホスト
 |`CMAKE_BUILD_TYPE`|-|See [CMake Document](https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html)|
 |`CMAKE_INSTALL_PREFIX`|-|See [CMake Document](https://cmake.org/cmake/help/latest/variable/CMAKE_INSTALL_PREFIX.html)|
 |`SCALUQ_USE_OMP`|`ON`|CPUでの並列処理にOpenMPを利用するか|
+|`SCALUQ_USE_ANE`|`OFF`|Apple Silicon 向けの実験的な ANE 経路をビルドする。[ビルドと実行手順](doc/ane-development-plan.md)|
 |`SCALUQ_USE_CUDA`|`OFF`|GPU (CUDA)での並列処理を行うか|
 |`SCALUQ_USE_HIP`|`OFF`|`実験的機能` GPU (HIP)での並列処理を行うか|
 |`SCALUQ_USE_SYCL`|`OFF`|`実験的機能` GPU (SYCL)での並列処理を行うか|

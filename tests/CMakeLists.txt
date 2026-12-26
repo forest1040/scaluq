@@ -6,6 +6,12 @@ add_test(NAME ScaluqCPUConfig
 file(GLOB_RECURSE ALL_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/*.[ch]pp
 )
+if(NOT SCALUQ_USE_ANE)
+    list(REMOVE_ITEM ALL_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/gate/ane_dense_test.cpp)
+endif()
+if(NOT SCALUQ_HAS_ACCELERATE)
+    list(REMOVE_ITEM ALL_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/gate/accelerate_dense_test.cpp)
+endif()
 
 if(NOT SCALUQ_TEST_SOURCES STREQUAL "ALL" AND DEFINED SCALUQ_TEST_SOURCES)
     add_executable(scaluq_test
@@ -26,6 +32,9 @@ target_link_libraries(scaluq_test PUBLIC
 )
 target_include_directories(scaluq_test PRIVATE $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(scaluq_test PRIVATE ${eigen_SOURCE_DIR})
+if(SCALUQ_USE_ANE)
+    target_link_libraries(scaluq_test PRIVATE ane::ane_native)
+endif()
 
 # SDE startup and instrumentation can exceed the default five-second discovery limit.
 gtest_discover_tests(scaluq_test

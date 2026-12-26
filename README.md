@@ -85,6 +85,8 @@ Note: It may work with lower versions, but this has not been verified.
 
 Build options can be specified using environment variables when running `script/configure` or `pip install .`.
 
+Native Apple Silicon builds use Accelerate for eligible batched Host F32 dense gates. Set `SCALUQ_ACCELERATE=0` at runtime to compare against the existing CPU kernel. [Dispatch rules and measurements](doc/accelerate-dense-results.md)
+
 | Variable Name           | Default     | Description |
 |------------------------|-------------|-------------|
 | `CMAKE_C_COMPILER`     | -           | See [CMake Documentation](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html) |
@@ -92,6 +94,7 @@ Build options can be specified using environment variables when running `script/
 | `CMAKE_BUILD_TYPE`     | -           | See [CMake Documentation](https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html) |
 | `CMAKE_INSTALL_PREFIX` | -           | See [CMake Documentation](https://cmake.org/cmake/help/latest/variable/CMAKE_INSTALL_PREFIX.html) |
 | `SCALUQ_USE_OMP`       | `ON`        | Use OpenMP for parallel computation on CPU |
+| `SCALUQ_USE_ANE`       | `OFF`       | Build experimental Apple Neural Engine support on Apple Silicon. See the [ANE build and usage guide](doc/ane-development-plan.md). |
 | `SCALUQ_USE_CUDA`      | `OFF`       | Enable parallel computation using GPU (CUDA) |
 | `SCALUQ_USE_HIP`      | `OFF`       | `Experimental` Enable parallel computation using GPU (HIP) |
 | `SCALUQ_USE_SYCL`      | `OFF`       | `Experimental` Enable parallel computation using GPU (SYCL) |

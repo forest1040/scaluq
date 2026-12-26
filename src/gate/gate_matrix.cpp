@@ -9,8 +9,27 @@
 #include "update_ops_matrix_2x2.hpp"
 #include "update_ops_matrix_4x4.hpp"
 #include "update_ops_matrix_8x8.hpp"
+#ifdef SCALUQ_USE_ANE
+#include "ane_dense.hpp"
+#endif
 
 namespace scaluq::internal {
+namespace {
+template <typename State>
+void apply_general_dense_matrix(std::uint64_t target_mask,
+                                std::uint64_t control_mask,
+                                std::uint64_t control_value_mask,
+                                const Matrix<State::prec, State::space>& matrix,
+                                State& state) {
+#ifdef SCALUQ_USE_ANE
+    if constexpr (std::is_same_v<State, StateVectorBatched<Precision::F32, ExecutionSpace::Host>>) {
+        if (control_mask == 0 && try_apply_ane_dense(target_mask, matrix, state)) return;
+    }
+#endif
+    multi_dense_matrix_gate(target_mask, control_mask, control_value_mask, matrix, state);
+}
+}  // namespace
+
 template <Precision Prec, ExecutionSpace Space>
 DenseMatrixGateImpl<Prec, Space>::DenseMatrixGateImpl(std::uint64_t target_mask,
                                                       std::uint64_t control_mask,
@@ -185,7 +204,7 @@ std::string DenseMatrixGateImpl<Prec, Space>::to_string(const std::string& inden
                                                std::get<Matrix8x8<Prec>>(_matrix),          \
                                                *context.state_member);                      \
             } else {                                                                        \
-                multi_dense_matrix_gate(this->_target_mask,                                 \
+                apply_general_dense_matrix(this->_target_mask,                              \
                                         this->_control_mask,                                \
                                         this->_control_value_mask,                          \
                                         std::get<Matrix<Prec, GateSpace>>(_matrix),         \
