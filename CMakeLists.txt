@@ -390,6 +390,12 @@ if(CLANG_TIDY)
     file(GLOB_RECURSE ALL_CXX_TIDY_SOURCE_FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
     )
+    if(NOT SCALUQ_HAS_ACCELERATE)
+        list(REMOVE_ITEM ALL_CXX_TIDY_SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/gate/accelerate_dense.cpp)
+    endif()
+    if(NOT SCALUQ_USE_ANE)
+        list(REMOVE_ITEM ALL_CXX_TIDY_SOURCE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/gate/ane_dense.cpp)
+    endif()
     # clang-tidy may not use the same default header search paths as the
     # configured compiler. Pass the paths detected by CMake explicitly so that
     # clang-tidy can find the toolchain's C++ standard library headers.
