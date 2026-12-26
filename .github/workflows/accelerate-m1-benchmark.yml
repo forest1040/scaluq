@@ -7,8 +7,11 @@ permissions:
   contents: read
 jobs:
   measure:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     env:
       OMP_PROC_BIND: "false"
     steps:
@@ -18,7 +21,9 @@ jobs:
           brew install libomp
           llvm="$(brew --prefix llvm@18)/bin"
           export CC="$llvm/clang" CXX="$llvm/clang++"
-          export SDKROOT="$(xcrun --show-sdk-path)" OpenMP_ROOT="$(brew --prefix libomp)"
+          SDKROOT="$(xcrun --show-sdk-path)"
+          OpenMP_ROOT="$(brew --prefix libomp)"
+          export SDKROOT OpenMP_ROOT
           cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DSCALUQ_USE_EXE=ON -DSCALUQ_USE_TEST=ON -DSCALUQ_FLOAT64=OFF \
             -DSCALUQ_CPU_NATIVE=OFF -DSCALUQ_USE_ANE=OFF \
