@@ -1,0 +1,45 @@
+name: Accelerate M1 benchmark
+on:
+  push:
+    branches:
+      - work/accelerate-m1-validation
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      OMP_PROC_BIND: "false"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure
+        run: |
+          brew install libomp
+          llvm="$(brew --prefix llvm@18)/bin"
+          export CC="$llvm/clang" CXX="$llvm/clang++"
+          export SDKROOT="$(xcrun --show-sdk-path)" OpenMP_ROOT="$(brew --prefix libomp)"
+          cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DSCALUQ_USE_EXE=ON -DSCALUQ_USE_TEST=ON -DSCALUQ_FLOAT64=OFF \
+            -DSCALUQ_CPU_NATIVE=OFF -DSCALUQ_USE_ANE=OFF \
+            -DSCALUQ_TEST_SOURCES=gate/accelerate_dense_test.cpp
+      - name: Build and test
+        run: |
+          cmake --build build --target accelerate_machine_bench scaluq_test --parallel 3
+          OMP_NUM_THREADS=3 ctest --test-dir build --output-on-failure
+      - name: Measure
+        run: |
+          mkdir results
+          {
+            system_profiler SPHardwareDataType | grep -E 'Model Name|Chip|Total Number of Cores'
+            sw_vers
+            xcrun --show-sdk-version
+            "$(brew --prefix llvm@18)/bin/clang++" --version
+          } | tee results/hardware.txt
+          for threads in 1 3; do
+            OMP_NUM_THREADS=$threads build/exe/accelerate_machine_bench | tee "results/threads-${threads}.csv"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: accelerate-m1
+          path: results/

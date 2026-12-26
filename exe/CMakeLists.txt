@@ -13,3 +13,5 @@ function(exe name)
 endfunction()
 
 exe(main)
+
+exe(accelerate_machine_bench)
